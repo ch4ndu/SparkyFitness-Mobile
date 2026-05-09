@@ -1,6 +1,6 @@
-# SparkyFitness-Mobile
+# UnifyHealth-Mobile
 
-**SparkyFitness-Mobile** is a Compose Multiplatform application for iOS and Android designed to collect health and fitness data from your device and upload it to your preferred services. As long as the target service supports our specified API format, you can integrate it with SparkyFitness-Mobile.
+**UnifyHealth-Mobile** is a Compose Multiplatform application for iOS and Android designed to collect health and fitness data from your device and upload it to your preferred services. As long as the target service supports our specified API format, you can integrate it with UnifyHealth-Mobile.
 
 ## Key Features
 
