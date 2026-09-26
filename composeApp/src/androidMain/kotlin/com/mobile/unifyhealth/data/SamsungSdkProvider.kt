@@ -1,4 +1,6 @@
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.data
+
+import com.mobile.unifyhealth.model.*
 
 import android.app.Activity
 import android.content.Context
@@ -12,7 +14,7 @@ import com.samsung.android.sdk.healthdata.HealthPermissionManager
 import com.samsung.android.sdk.healthdata.HealthResultHolder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 

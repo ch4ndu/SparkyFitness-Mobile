@@ -1,9 +1,12 @@
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.data
+
+import com.mobile.unifyhealth.model.*
+import com.mobile.unifyhealth.util.*
 
 import com.mobile.unifyhealth.model.HealthData
 import com.mobile.unifyhealth.model.HealthDataType
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import platform.Foundation.NSNumber
 import platform.Foundation.timeIntervalSince1970
 import platform.HealthKit.HKBloodGlucoseMealTimePostprandial
@@ -281,10 +284,11 @@ internal fun HKCorrelation.toHealthData(type: HealthDataType): HealthData? {
     return when (type) {
         HealthDataType.BLOOD_PRESSURE -> {
             val systolicType =
-                HKObjectType.quantityTypeForIdentifier(HKQuantityTypeIdentifierBloodPressureSystolic)!!
+                HKObjectType.quantityTypeForIdentifier(HKQuantityTypeIdentifierBloodPressureSystolic)
             val diastolicType = HKObjectType.quantityTypeForIdentifier(
                 HKQuantityTypeIdentifierBloodPressureDiastolic
-            )!!
+            )
+            if (systolicType == null || diastolicType == null) return null
 
             val systolicSample =
                 this.objectsForType(systolicType).firstOrNull() as? HKQuantitySample

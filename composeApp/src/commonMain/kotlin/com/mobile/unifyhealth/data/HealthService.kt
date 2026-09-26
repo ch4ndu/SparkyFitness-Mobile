@@ -1,19 +1,23 @@
-@file:OptIn(ExperimentalTime::class)
+@file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.data
 
+import com.mobile.unifyhealth.model.*
+
+import androidx.compose.runtime.MutableState
 import com.mobile.unifyhealth.model.HealthData
 import com.mobile.unifyhealth.model.HealthDataType
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.datetime.Instant
-import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
-interface HealthDataProvider {
+expect class HealthService {
     val isPermissionSheetVisible: StateFlow<Boolean>
     val permissionsToRequest: Set<String>
     fun showPermissionSheet()
     fun hidePermissionSheet()
-    suspend fun connect(): Boolean
+    suspend fun isAvailable(): Boolean
+    val permissionsAvailable: MutableStateFlow<Boolean>
     suspend fun hasPermissions(readTypes: Set<HealthDataType>): Boolean
     suspend fun requestAuthorization(readTypes: Set<HealthDataType>)
     suspend fun readData(

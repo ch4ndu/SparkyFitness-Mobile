@@ -46,6 +46,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.vico.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -72,6 +73,7 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -86,4 +88,3 @@ dependencies {
     implementation(libs.androidx.activity)
     debugImplementation(compose.uiTooling)
 }
-

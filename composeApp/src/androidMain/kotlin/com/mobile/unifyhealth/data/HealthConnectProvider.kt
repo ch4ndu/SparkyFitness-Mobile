@@ -1,7 +1,8 @@
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.data
+
+import com.mobile.unifyhealth.model.*
 
 import android.content.Context
-import androidx.compose.runtime.mutableStateOf
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -43,7 +44,7 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import com.mobile.unifyhealth.model.HealthData
 import com.mobile.unifyhealth.model.HealthDataType
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlin.reflect.KClass
 
 class HealthConnectProvider(context: Context) : HealthDataProvider {
@@ -57,8 +58,8 @@ class HealthConnectProvider(context: Context) : HealthDataProvider {
     private var _isPermissionSheetVisible = MutableStateFlow(false)
     override val isPermissionSheetVisible = _isPermissionSheetVisible
 
-    private var _permissionsToRequest = mutableStateOf<Set<String>>(emptySet())
-    override val permissionsToRequest: Set<String> get() = _permissionsToRequest.value
+    private var permissionsToRequestValue: Set<String> = emptySet()
+    override val permissionsToRequest: Set<String> get() = permissionsToRequestValue
 
     override fun showPermissionSheet() {
         _isPermissionSheetVisible.value = true
@@ -79,7 +80,7 @@ class HealthConnectProvider(context: Context) : HealthDataProvider {
 
     override suspend fun requestAuthorization(readTypes: Set<HealthDataType>) {
         val permissions = readTypes.mapNotNull { it.toHealthPermission() }.toSet()
-        _permissionsToRequest.value = permissions
+        permissionsToRequestValue = permissions
         showPermissionSheet() // Signal the UI to launch the contract
     }
 

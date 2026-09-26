@@ -1,31 +1,49 @@
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.data
 
+import com.mobile.unifyhealth.EXTRA_USE_MOCK_HEALTH_DATA
+import com.mobile.unifyhealth.model.*
+
+import android.app.Activity
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import com.mobile.unifyhealth.model.HealthData
 import com.mobile.unifyhealth.model.HealthDataType
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Instant
+import kotlinx.coroutines.withContext
+import kotlin.time.Instant
 
 actual class HealthService(private val context: Context) {
-    private val activeProvider: HealthDataProvider = HealthConnectProvider(context)
+    private val useMockData: Boolean =
+        context.isDebuggable() && (context as? Activity)?.intent?.getBooleanExtra(EXTRA_USE_MOCK_HEALTH_DATA, false) == true
+    private val activeProvider: HealthDataProvider by lazy { HealthConnectProvider(context) }
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val _permissionsAvailable = MutableStateFlow(false)
 
     init {
-        GlobalScope.launch(Dispatchers.Default) {
-            hasPermissions(HealthDataType.entries.toSet())
+        if (useMockData) {
+            _permissionsAvailable.value = true
+        } else {
+            serviceScope.launch {
+                hasPermissions(dashboardTypes.toSet())
+            }
         }
 //        activeProvider = SamsungSdkProvider(context)
     }
 
     actual suspend fun isAvailable(): Boolean {
+        if (useMockData) return true
 //        return true
 
-        return activeProvider.connect()
+        return withContext(Dispatchers.IO) {
+            activeProvider.connect()
+        }
 //        if (activeProvider != null) return true
 
 //        val samsungProvider = SamsungSdkProvider(context)
@@ -60,24 +78,38 @@ actual class HealthService(private val context: Context) {
     }
 
     actual val permissionsToRequest: Set<String>
-        get() = activeProvider.permissionsToRequest
+        get() = if (useMockData) emptySet() else activeProvider.permissionsToRequest
 
     actual val isPermissionSheetVisible: StateFlow<Boolean> =
-        activeProvider.isPermissionSheetVisible
+        if (useMockData) MutableStateFlow(false) else activeProvider.isPermissionSheetVisible
 
     actual fun showPermissionSheet() {
+        if (useMockData) return
         activeProvider.showPermissionSheet()
     }
 
     actual fun hidePermissionSheet() {
+        if (useMockData) return
         activeProvider.hidePermissionSheet()
     }
 
     actual suspend fun hasPermissions(readTypes: Set<HealthDataType>): Boolean {
-        return activeProvider.hasPermissions(readTypes)
+        if (useMockData) {
+            _permissionsAvailable.value = true
+            return true
+        }
+        return withContext(Dispatchers.IO) {
+            activeProvider.hasPermissions(readTypes)
+        }.also {
+            _permissionsAvailable.value = it
+        }
     }
 
     actual suspend fun requestAuthorization(readTypes: Set<HealthDataType>) {
+        if (useMockData) {
+            _permissionsAvailable.value = true
+            return
+        }
         activeProvider.requestAuthorization(readTypes)
     }
 
@@ -86,9 +118,19 @@ actual class HealthService(private val context: Context) {
         endTime: Instant,
         type: HealthDataType
     ): List<HealthData> {
-        return activeProvider.readData(startTime, endTime, type)
+        if (useMockData) {
+            return withContext(Dispatchers.Default) {
+                MockHealthDataFactory.readData(startTime = startTime, endTime = endTime, type = type)
+            }
+        }
+        return withContext(Dispatchers.IO) {
+            activeProvider.readData(startTime, endTime, type)
+        }
     }
 
     actual val permissionsAvailable: MutableStateFlow<Boolean>
-        get() = MutableStateFlow(false)
+        get() = _permissionsAvailable
+
+    private fun Context.isDebuggable(): Boolean =
+        (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 }

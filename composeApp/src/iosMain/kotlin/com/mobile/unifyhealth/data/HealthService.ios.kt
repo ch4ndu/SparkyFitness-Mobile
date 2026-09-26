@@ -1,13 +1,16 @@
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.data
+
+import com.mobile.unifyhealth.model.*
+import com.mobile.unifyhealth.util.*
 
 import com.mobile.unifyhealth.model.HealthData
 import com.mobile.unifyhealth.model.HealthDataType
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import platform.Foundation.NSDate
 import platform.Foundation.NSPredicate
 import platform.Foundation.dateWithTimeIntervalSince1970
@@ -36,6 +39,7 @@ import kotlin.coroutines.suspendCoroutine
 @OptIn(ExperimentalForeignApi::class)
 actual class HealthService {
     private val healthStore = HKHealthStore()
+    private val _permissionsAvailable = MutableStateFlow(false)
 
     actual val isPermissionSheetVisible: StateFlow<Boolean> = MutableStateFlow(false)
     actual val permissionsToRequest: Set<String> = emptySet()
@@ -62,6 +66,8 @@ actual class HealthService {
                 completion = { success, error ->
                     if (error != null) {
                         println("HealthKit Authorization Error: ${error.localizedDescription}")
+                    } else {
+                        _permissionsAvailable.value = success
                     }
                     continuation.resume(Unit)
                 }
@@ -210,5 +216,5 @@ actual class HealthService {
     }
 
     actual val permissionsAvailable: MutableStateFlow<Boolean>
-        get() = MutableStateFlow(false)
+        get() = _permissionsAvailable
 }

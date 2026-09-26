@@ -1,4 +1,6 @@
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.util
+
+import com.mobile.unifyhealth.model.*
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.format.MonthNames
@@ -17,7 +19,7 @@ val displayFormat = LocalDateTime.Format {
     char(' ');
     monthName(MonthNames.ENGLISH_ABBREVIATED);
     char(' ');
-    dayOfMonth();
+    day();
     chars(", ");
     year()
 }

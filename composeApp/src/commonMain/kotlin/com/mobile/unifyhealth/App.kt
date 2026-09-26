@@ -1,397 +1,160 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.mobile.unifyhealth
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mobile.unifyhealth.model.HealthData
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mobile.unifyhealth.data.HealthService
+import com.mobile.unifyhealth.model.DashboardMetricState
+import com.mobile.unifyhealth.model.DashboardRange
 import com.mobile.unifyhealth.model.HealthDataType
-import kotlinx.coroutines.launch
-import kotlinx.datetime.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.toLocalDateTime
-import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.days
-
-private val Forest = Color(0xFF17423A)
-private val Mint = Color(0xFFBFE7D3)
-private val Coral = Color(0xFFE97058)
-private val Cloud = Color(0xFFF7F8F5)
-private val Ink = Color(0xFF1F2A2E)
-private val Muted = Color(0xFF687579)
-private val Line = Color(0xFFDDE4DF)
-
-private val appColorScheme = lightColorScheme(
-    primary = Forest,
-    onPrimary = Color.White,
-    secondary = Coral,
-    onSecondary = Color.White,
-    tertiary = Mint,
-    background = Cloud,
-    onBackground = Ink,
-    surface = Color.White,
-    onSurface = Ink,
-    surfaceVariant = Color(0xFFEAF1EC),
-    onSurfaceVariant = Muted,
-    outline = Line
-)
+import com.mobile.unifyhealth.platform.PlatformBackHandler
+import com.mobile.unifyhealth.ui.screen.AllMetricsBrowserScreen
+import com.mobile.unifyhealth.ui.screen.GoogleFitnessScreen
+import com.mobile.unifyhealth.ui.screen.GoogleSleepScreen
+import com.mobile.unifyhealth.ui.screen.GoogleTodayScreen
+import com.mobile.unifyhealth.ui.screen.MetricDetailScreen
+import com.mobile.unifyhealth.ui.screen.SamsungDashboardScreen
+import com.mobile.unifyhealth.ui.screen.SamsungSleepDashboardScreen
+import com.mobile.unifyhealth.ui.theme.UnifyHealthAppTheme
+import com.mobile.unifyhealth.ui.theme.UnifyHealthTheme
+import com.mobile.unifyhealth.ui.theme.SamsungBlack
+import com.mobile.unifyhealth.ui.theme.SamsungText
+import com.mobile.unifyhealth.util.displayName
+import com.mobile.unifyhealth.viewmodel.AppScreen
+import com.mobile.unifyhealth.viewmodel.AppStatusMessage
+import com.mobile.unifyhealth.viewmodel.AppViewModel
+import com.mobile.unifyhealth.viewmodel.DashboardDerivedState
+import com.mobile.unifyhealth.viewmodel.DashboardViewModel
+import com.mobile.unifyhealth.viewmodel.HealthHomeTab
+import com.mobile.unifyhealth.viewmodel.emptyMetricInsight
+import org.jetbrains.compose.resources.stringResource
+import sparkyfitness_mobile.composeapp.generated.resources.Res
+import sparkyfitness_mobile.composeapp.generated.resources.action_back
+import sparkyfitness_mobile.composeapp.generated.resources.action_browse_all
+import sparkyfitness_mobile.composeapp.generated.resources.screen_all_health_data
+import sparkyfitness_mobile.composeapp.generated.resources.screen_all_health_data_subtitle
+import sparkyfitness_mobile.composeapp.generated.resources.screen_detail_subtitle
+import sparkyfitness_mobile.composeapp.generated.resources.screen_samsung_sleep
+import sparkyfitness_mobile.composeapp.generated.resources.screen_samsung_sleep_subtitle
+import sparkyfitness_mobile.composeapp.generated.resources.status_checking_health_sources
+import sparkyfitness_mobile.composeapp.generated.resources.status_connect_health_sources
+import sparkyfitness_mobile.composeapp.generated.resources.status_connected_ready
+import sparkyfitness_mobile.composeapp.generated.resources.status_no_compatible_health_source
+import sparkyfitness_mobile.composeapp.generated.resources.status_opening_permission_request
+import sparkyfitness_mobile.composeapp.generated.resources.status_syncing
+import sparkyfitness_mobile.composeapp.generated.resources.status_updated
+import sparkyfitness_mobile.composeapp.generated.resources.tab_dashboard
+import sparkyfitness_mobile.composeapp.generated.resources.tab_dashboard_subtitle
+import sparkyfitness_mobile.composeapp.generated.resources.tab_fitness
+import sparkyfitness_mobile.composeapp.generated.resources.tab_fitness_subtitle
+import sparkyfitness_mobile.composeapp.generated.resources.tab_sleep
+import sparkyfitness_mobile.composeapp.generated.resources.tab_sleep_subtitle
+import sparkyfitness_mobile.composeapp.generated.resources.tab_today
+import sparkyfitness_mobile.composeapp.generated.resources.tab_today_subtitle
 
 @Composable
-fun App(healthService: HealthService?) {
-    val coroutineScope = rememberCoroutineScope()
-    var healthData by remember { mutableStateOf<List<HealthData>>(emptyList()) }
-    var selectedCategory by remember { mutableStateOf(HealthCategory.Activity) }
-    var selectedType by remember { mutableStateOf(HealthDataType.STEPS) }
-    var isLoading by remember { mutableStateOf(false) }
-    var isServiceAvailable by remember { mutableStateOf(healthService != null) }
-    var hasRequestedPermissions by remember { mutableStateOf(false) }
-    var statusMessage by remember { mutableStateOf("Checking health sources") }
-
-    LaunchedEffect(healthService) {
-        isLoading = true
-        isServiceAvailable = healthService?.isAvailable() ?: false
-        hasRequestedPermissions = if (healthService != null && isServiceAvailable) {
-            healthService.hasPermissions(HealthDataType.entries.toSet())
-        } else {
-            false
-        }
-        statusMessage = when {
-            healthService == null || !isServiceAvailable -> "No compatible health source found"
-            hasRequestedPermissions -> "Connected and ready to sync"
-            else -> "Connect a health source to begin"
-        }
-        isLoading = false
+fun App(
+    healthService: HealthService?,
+    launchSamsungSleep: Boolean = false
+) {
+    val appViewModel = viewModel {
+        AppViewModel(
+            initialScreen = if (launchSamsungSleep) AppScreen.SamsungSleepDashboard else AppScreen.Home
+        )
     }
+    val dashboardViewModel = viewModel {
+        DashboardViewModel(healthService = healthService)
+    }
+    val uiState by appViewModel.uiState.collectAsState()
+    val dashboardState by dashboardViewModel.uiState.collectAsState()
 
-    MaterialTheme(colorScheme = appColorScheme) {
+    UnifyHealthAppTheme {
+        PlatformBackHandler(
+            enabled = uiState.screen != AppScreen.Home,
+            onBack = appViewModel::navigateBack
+        )
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text("UnifyHealth", fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "Mobile health tracker",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        titleContentColor = MaterialTheme.colorScheme.onBackground
-                    )
+                AppTopBar(
+                    screen = uiState.screen,
+                    selectedHomeTab = uiState.selectedHomeTab,
+                    onBack = appViewModel::navigateBack,
+                    onBrowseAll = { appViewModel.navigateTo(AppScreen.AllMetrics) }
                 )
+            },
+            bottomBar = {
+                if (uiState.screen == AppScreen.Home) {
+                    HealthHomeBottomBar(
+                        selectedTab = uiState.selectedHomeTab,
+                        onTabSelected = appViewModel::selectHomeTab
+                    )
+                }
             }
         ) { paddingValues ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                item {
-                    ConnectionSummary(
-                        isConnected = healthService != null && isServiceAvailable && hasRequestedPermissions,
-                        isServiceAvailable = isServiceAvailable,
-                        isLoading = isLoading,
-                        statusMessage = statusMessage,
-                        recordCount = healthData.size,
-                        selectedType = selectedType,
-                        onConnect = {
-                            coroutineScope.launch {
-                                isLoading = true
-                                statusMessage = "Opening permission request"
-                                healthService?.requestAuthorization(HealthDataType.entries.toSet())
-                                hasRequestedPermissions = true
-                                statusMessage = "Permission request sent. Choose a metric to sync"
-                                isLoading = false
-                            }
-                        },
-                        canConnect = healthService != null && isServiceAvailable && !hasRequestedPermissions
-                    )
-                }
-
-                item {
-                    CategorySelector(
-                        selectedCategory = selectedCategory,
-                        onSelect = { category ->
-                            selectedCategory = category
-                            selectedType = category.types.first()
-                            healthData = emptyList()
-                            statusMessage = "Choose a metric to sync"
-                        }
-                    )
-                }
-
-                item {
-                    MetricSelector(
-                        selectedType = selectedType,
-                        types = selectedCategory.types,
-                        enabled = healthService != null && isServiceAvailable && hasRequestedPermissions,
-                        isLoading = isLoading,
-                        onSelect = { selected ->
-                            selectedType = selected
-                            coroutineScope.launch {
-                                isLoading = true
-                                healthData = emptyList()
-                                statusMessage = "Syncing ${selected.displayName()}"
-                                val data = healthService?.readData(
-                                    Clock.System.now().minus(15.days),
-                                    Clock.System.now(),
-                                    selected
-                                ) ?: emptyList()
-                                healthData = data
-                                statusMessage = if (data.isEmpty()) {
-                                    "No ${selected.displayName().lowercase()} found in the last 15 days"
-                                } else {
-                                    "${data.size} ${selected.displayName().lowercase()} records synced"
-                                }
-                                isLoading = false
-                            }
-                        }
-                    )
-                }
-
-                item {
-                    SectionHeader(
-                        title = "Recent records",
-                        detail = if (healthData.isEmpty()) "Last 15 days" else "${healthData.size} items"
-                    )
-                }
-
-                if (healthData.isEmpty()) {
-                    item {
-                        EmptyResults(
-                            enabled = healthService != null && isServiceAvailable && hasRequestedPermissions,
-                            isLoading = isLoading,
-                            selectedType = selectedType
-                        )
-                    }
-                } else {
-                    items(healthData) { dataPoint ->
-                        HealthDataCard(dataPoint)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ConnectionSummary(
-    isConnected: Boolean,
-    isServiceAvailable: Boolean,
-    isLoading: Boolean,
-    statusMessage: String,
-    recordCount: Int,
-    selectedType: HealthDataType,
-    onConnect: () -> Unit,
-    canConnect: Boolean
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        shape = RoundedCornerShape(8.dp)
-    ) {
-        Box(
-            modifier = Modifier.background(
-                Brush.linearGradient(
-                    colors = listOf(MaterialTheme.colorScheme.primary, Color(0xFF236A55), Color(0xFF28506B))
+            when (val currentScreen = uiState.screen) {
+                AppScreen.Home -> MainHealthScreen(
+                    paddingValues = paddingValues,
+                    selectedTab = uiState.selectedHomeTab,
+                    isConnected = healthService != null && dashboardState.isConnected,
+                    isServiceAvailable = dashboardState.isServiceAvailable,
+                    isSyncing = dashboardState.isSyncing,
+                    statusMessage = dashboardState.statusMessage.text(),
+                    selectedRange = dashboardState.selectedRange,
+                    metrics = dashboardState.metrics,
+                    derivedDashboard = dashboardState.derived,
+                    onRangeSelected = dashboardViewModel::selectRange,
+                    onConnect = dashboardViewModel::connectDashboard,
+                    onRefresh = dashboardViewModel::syncDashboard,
+                    onOpenMetric = { appViewModel.navigateTo(AppScreen.Detail(it)) },
+                    onOpenSamsungSleep = { appViewModel.navigateTo(AppScreen.SamsungSleepDashboard) },
+                    onBrowseAll = { appViewModel.navigateTo(AppScreen.AllMetrics) }
                 )
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusPill(
-                        label = when {
-                            isConnected -> "Connected"
-                            !isServiceAvailable -> "Unavailable"
-                            else -> "Setup needed"
-                        },
-                        active = isConnected
-                    )
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Your health data in one place",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        statusMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.84f)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SummaryStat(
-                        modifier = Modifier.weight(1f),
-                        label = "Current metric",
-                        value = selectedType.displayName()
-                    )
-                    SummaryStat(
-                        modifier = Modifier.weight(1f),
-                        label = "Synced",
-                        value = recordCount.toString()
-                    )
-                }
-
-                if (canConnect) {
-                    Button(
-                        onClick = onConnect,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("Connect health source", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusPill(label: String, active: Boolean) {
-    val dotColor = if (active) Mint else Coral
-    Surface(
-        color = Color.White.copy(alpha = 0.14f),
-        contentColor = Color.White,
-        shape = RoundedCornerShape(999.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Box(Modifier.size(8.dp).background(dotColor, CircleShape))
-            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-private fun SummaryStat(modifier: Modifier = Modifier, label: String, value: String) {
-    Surface(
-        modifier = modifier,
-        color = Color.White.copy(alpha = 0.13f),
-        contentColor = Color.White,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
-    ) {
-        Column(
-            modifier = Modifier.height(76.dp).padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.72f))
-            Text(
-                value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategorySelector(
-    selectedCategory: HealthCategory,
-    onSelect: (HealthCategory) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeader(title = "Browse data", detail = "Grouped by use")
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(HealthCategory.entries) { category ->
-                FilterChip(
-                    selected = selectedCategory == category,
-                    onClick = { onSelect(category) },
-                    label = { Text(category.label) },
-                    shape = RoundedCornerShape(8.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = selectedCategory == category,
-                        borderColor = MaterialTheme.colorScheme.outline,
-                        selectedBorderColor = MaterialTheme.colorScheme.primary
-                    )
+                AppScreen.SamsungSleepDashboard -> SamsungSleepDashboardScreen(
+                    paddingValues = paddingValues,
+                    state = dashboardState.samsungSleep,
+                    onDaySelected = dashboardViewModel::selectSamsungSleepDay,
+                    onSessionSelected = dashboardViewModel::selectSamsungSleepSession,
+                    onOpenMetric = { appViewModel.navigateTo(AppScreen.Detail(it)) }
+                )
+                is AppScreen.Detail -> MetricDetailScreen(
+                    paddingValues = paddingValues,
+                    type = currentScreen.type,
+                    range = dashboardState.selectedRange,
+                    state = dashboardState.metrics[currentScreen.type] ?: DashboardMetricState(currentScreen.type),
+                    insight = dashboardState.derived.metricInsights[currentScreen.type] ?: emptyMetricInsight(currentScreen.type),
+                    sleepCorrelation = dashboardState.derived.sleepCorrelation,
+                    onBack = appViewModel::navigateBack
+                )
+                AppScreen.AllMetrics -> AllMetricsBrowserScreen(
+                    paddingValues = paddingValues,
+                    healthService = healthService,
+                    isServiceAvailable = dashboardState.isServiceAvailable,
+                    hasPermissions = dashboardState.hasAllPermissions,
+                    onRequestPermissions = dashboardViewModel::requestAllPermissions
                 )
             }
         }
@@ -399,346 +162,289 @@ private fun CategorySelector(
 }
 
 @Composable
-private fun MetricSelector(
-    selectedType: HealthDataType,
-    types: List<HealthDataType>,
-    enabled: Boolean,
-    isLoading: Boolean,
-    onSelect: (HealthDataType) -> Unit
+private fun AppTopBar(
+    screen: AppScreen,
+    selectedHomeTab: HealthHomeTab,
+    onBack: () -> Unit,
+    onBrowseAll: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeader(title = "Metrics", detail = if (enabled) "Tap to sync" else "Connect first")
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(types) { type ->
-                MetricTile(
-                    type = type,
-                    selected = selectedType == type,
-                    enabled = enabled && !isLoading,
-                    onClick = { onSelect(type) }
-                )
-            }
-        }
+    if (screen == AppScreen.SamsungSleepDashboard) {
+        SamsungSleepTopBar(onBack = onBack)
+        return
     }
-}
 
-@Composable
-private fun MetricTile(
-    type: HealthDataType,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-    val containerColor = if (selected) Color(0xFFE7F4EC) else MaterialTheme.colorScheme.surface
-    Surface(
-        modifier = Modifier
-            .width(144.dp)
-            .height(112.dp)
-            .clickable(enabled = enabled, onClick = onClick),
-        color = containerColor,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = if (selected) 2.dp else 0.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            MetricAccent(type)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    TopAppBar(
+        title = {
+            androidx.compose.foundation.layout.Column {
                 Text(
-                    type.displayName(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    when (screen) {
+                        AppScreen.Home -> selectedHomeTab.titleText()
+                        AppScreen.AllMetrics -> stringResource(Res.string.screen_all_health_data)
+                        AppScreen.SamsungSleepDashboard -> stringResource(Res.string.screen_samsung_sleep)
+                        is AppScreen.Detail -> screen.type.displayName()
+                    },
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    type.caption(),
+                    when (screen) {
+                        AppScreen.Home -> selectedHomeTab.subtitleText()
+                        AppScreen.AllMetrics -> stringResource(Res.string.screen_all_health_data_subtitle)
+                        AppScreen.SamsungSleepDashboard -> stringResource(Res.string.screen_samsung_sleep_subtitle)
+                        is AppScreen.Detail -> stringResource(Res.string.screen_detail_subtitle)
+                    },
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetricAccent(type: HealthDataType) {
-    val color = when (type.category()) {
-        HealthCategory.Activity -> MaterialTheme.colorScheme.primary
-        HealthCategory.Body -> Color(0xFF88613F)
-        HealthCategory.Vitals -> MaterialTheme.colorScheme.secondary
-        HealthCategory.Recovery -> Color(0xFF4267A1)
-        HealthCategory.Cycle -> Color(0xFF8E4B7B)
-    }
-    Box(
-        modifier = Modifier
-            .width(36.dp)
-            .height(4.dp)
-            .background(color, RoundedCornerShape(999.dp))
-    )
-}
-
-@Composable
-private fun SectionHeader(title: String, detail: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun EmptyResults(enabled: Boolean, isLoading: Boolean, selectedType: HealthDataType) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                when {
-                    isLoading -> "Syncing ${selectedType.displayName()}"
-                    enabled -> "No records loaded"
-                    else -> "Connect to view records"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                when {
-                    isLoading -> "The latest data from the last 15 days will appear here."
-                    enabled -> "Choose any metric above to fetch recent health data."
-                    else -> "Grant health permissions, then select a metric to sync."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun HealthDataCard(data: HealthData) {
-    val summary = data.summary()
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(summary.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        summary.timeLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    summary.value,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            if (summary.detail.isNotBlank()) {
-                Text(
-                    summary.detail,
-                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-private enum class HealthCategory(val label: String, val types: List<HealthDataType>) {
-    Activity(
-        "Activity",
-        listOf(
-            HealthDataType.STEPS,
-            HealthDataType.DISTANCE,
-            HealthDataType.FLOORS_CLIMBED,
-            HealthDataType.ACTIVE_ENERGY_BURNED,
-            HealthDataType.BASAL_ENERGY_BURNED,
-            HealthDataType.MOVE_MINUTES,
-            HealthDataType.EXERCISE
-        )
-    ),
-    Body(
-        "Body",
-        listOf(
-            HealthDataType.WEIGHT,
-            HealthDataType.HEIGHT,
-            HealthDataType.BODY_FAT_PERCENTAGE,
-            HealthDataType.LEAN_BODY_MASS,
-            HealthDataType.BODY_MASS_INDEX,
-            HealthDataType.BODY_TEMPERATURE
-        )
-    ),
-    Vitals(
-        "Vitals",
-        listOf(
-            HealthDataType.HEART_RATE,
-            HealthDataType.HEART_RATE_VARIABILITY,
-            HealthDataType.BLOOD_PRESSURE,
-            HealthDataType.BLOOD_GLUCOSE,
-            HealthDataType.OXYGEN_SATURATION,
-            HealthDataType.RESPIRATORY_RATE,
-            HealthDataType.VO2_MAX
-        )
-    ),
-    Recovery(
-        "Recovery",
-        listOf(
-            HealthDataType.SLEEP,
-            HealthDataType.WATER,
-            HealthDataType.NUTRITION
-        )
-    ),
-    Cycle(
-        "Cycle",
-        listOf(
-            HealthDataType.MENSTRUATION,
-            HealthDataType.OVULATION_TEST,
-            HealthDataType.CERVICAL_MUCUS,
-            HealthDataType.SEXUAL_ACTIVITY,
-            HealthDataType.INTERMENSTRUAL_BLEEDING
+        },
+        navigationIcon = {
+            if (screen != AppScreen.Home) {
+                TextButton(onClick = onBack) { Text(stringResource(Res.string.action_back)) }
+            }
+        },
+        actions = {
+            if (screen == AppScreen.Home) {
+                TextButton(onClick = onBrowseAll) { Text(stringResource(Res.string.action_browse_all)) }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground
         )
     )
 }
 
-private data class DataSummary(
-    val title: String,
-    val value: String,
-    val detail: String,
-    val timeLabel: String
-)
-
-private fun HealthDataType.displayName(): String =
-    name.lowercase().split('_').joinToString(" ") { word ->
-        word.replaceFirstChar { it.uppercase() }
-    }
-
-private fun HealthDataType.caption(): String = when (this) {
-    HealthDataType.STEPS, HealthDataType.DISTANCE, HealthDataType.FLOORS_CLIMBED -> "Movement"
-    HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataType.BASAL_ENERGY_BURNED -> "Energy"
-    HealthDataType.MOVE_MINUTES, HealthDataType.EXERCISE -> "Workout"
-    HealthDataType.WEIGHT, HealthDataType.HEIGHT, HealthDataType.BODY_MASS_INDEX -> "Measurements"
-    HealthDataType.BODY_FAT_PERCENTAGE, HealthDataType.LEAN_BODY_MASS -> "Composition"
-    HealthDataType.BODY_TEMPERATURE -> "Temperature"
-    HealthDataType.HEART_RATE, HealthDataType.HEART_RATE_VARIABILITY -> "Cardio"
-    HealthDataType.BLOOD_PRESSURE, HealthDataType.BLOOD_GLUCOSE -> "Clinical"
-    HealthDataType.OXYGEN_SATURATION, HealthDataType.RESPIRATORY_RATE, HealthDataType.VO2_MAX -> "Performance"
-    HealthDataType.SLEEP -> "Sleep stages"
-    HealthDataType.WATER, HealthDataType.NUTRITION -> "Intake"
-    HealthDataType.MENSTRUATION, HealthDataType.OVULATION_TEST, HealthDataType.CERVICAL_MUCUS,
-    HealthDataType.SEXUAL_ACTIVITY, HealthDataType.INTERMENSTRUAL_BLEEDING -> "Cycle"
+@Composable
+private fun SamsungSleepTopBar(onBack: () -> Unit) {
+    TopAppBar(
+        title = {
+            Text(
+                "Sleep",
+                color = SamsungText,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
+                fontSize = 21.sp
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                SamsungToolbarGlyph(SamsungToolbarIcon.Back)
+            }
+        },
+        actions = {
+            IconButton(onClick = {}) { SamsungToolbarGlyph(SamsungToolbarIcon.Share) }
+            IconButton(onClick = {}) { SamsungToolbarGlyph(SamsungToolbarIcon.Chart) }
+            IconButton(onClick = {}) { SamsungToolbarGlyph(SamsungToolbarIcon.More) }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = SamsungBlack,
+            titleContentColor = SamsungText,
+            navigationIconContentColor = SamsungText,
+            actionIconContentColor = SamsungText
+        )
+    )
 }
 
-private fun HealthDataType.category(): HealthCategory =
-    HealthCategory.entries.first { category -> this in category.types }
+@Composable
+private fun SamsungToolbarGlyph(icon: SamsungToolbarIcon) {
+    Canvas(modifier = Modifier.size(30.dp)) {
+        val stroke = 3.4f
+        when (icon) {
+            SamsungToolbarIcon.Back -> {
+                drawLine(SamsungText, Offset(size.width * 0.70f, size.height * 0.14f), Offset(size.width * 0.30f, size.height * 0.50f), strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(SamsungText, Offset(size.width * 0.30f, size.height * 0.50f), Offset(size.width * 0.70f, size.height * 0.86f), strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            SamsungToolbarIcon.Share -> {
+                val a = Offset(size.width * 0.30f, size.height * 0.52f)
+                val b = Offset(size.width * 0.70f, size.height * 0.26f)
+                val c = Offset(size.width * 0.72f, size.height * 0.78f)
+                drawLine(SamsungText, a, b, strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(SamsungText, a, c, strokeWidth = stroke, cap = StrokeCap.Round)
+                drawCircle(SamsungText, radius = 4.4f, center = a)
+                drawCircle(SamsungText, radius = 4.4f, center = b)
+                drawCircle(SamsungText, radius = 4.4f, center = c)
+            }
+            SamsungToolbarIcon.Chart -> {
+                listOf(0.30f, 0.52f, 0.74f).forEachIndexed { index, x ->
+                    val top = listOf(0.62f, 0.42f, 0.22f)[index]
+                    drawLine(SamsungText, Offset(size.width * x, size.height * 0.82f), Offset(size.width * x, size.height * top), strokeWidth = stroke, cap = StrokeCap.Round)
+                }
+            }
+            SamsungToolbarIcon.More -> {
+                listOf(0.28f, 0.50f, 0.72f).forEach { y ->
+                    drawCircle(SamsungText, radius = 3.3f, center = Offset(size.width * 0.50f, size.height * y))
+                }
+            }
+        }
+    }
+}
 
-private fun HealthData.summary(): DataSummary {
-    val time = formattedTime()
-    return when (this) {
-        is HealthData.Steps -> DataSummary("Steps", count.toString(), "Total steps recorded for this interval", time)
-        is HealthData.Distance -> DataSummary("Distance", "${meters.roundToInt()} m", "Distance traveled", time)
-        is HealthData.FloorsClimbed -> DataSummary("Floors climbed", formatNumber(floors), "Floors gained", time)
-        is HealthData.ActiveEnergyBurned -> DataSummary("Active energy", "${calories.roundToInt()} kcal", "Calories burned while active", time)
-        is HealthData.MoveMinutes -> DataSummary("Move minutes", "$minutes min", "Exercise and movement minutes", time)
-        is HealthData.ExerciseSession -> DataSummary(
-            if (name.isBlank()) "Exercise session" else name,
-            "$durationMinutes min",
-            buildList {
-                notes?.takeIf { it.isNotBlank() }?.let { add(it) }
-                if (segments.isNotEmpty()) add("${segments.size} segments")
-            }.joinToString(" / "),
-            time
-        )
-        is HealthData.Weight -> DataSummary("Weight", "${formatNumber(kilograms)} kg", "Body weight", time)
-        is HealthData.Height -> DataSummary("Height", "${formatNumber(meters)} m", "Body height", time)
-        is HealthData.BodyFatPercentage -> DataSummary("Body fat", "${formatNumber(percentage)}%", "Body fat percentage", time)
-        is HealthData.LeanBodyMass -> DataSummary("Lean body mass", "${formatNumber(kilograms)} kg", "Lean mass estimate", time)
-        is HealthData.BodyMassIndex -> DataSummary("Body mass index", formatNumber(value), "BMI reading", time)
-        is HealthData.BodyTemperature -> DataSummary("Body temperature", "${formatNumber(celsius)} C", "Temperature reading", time)
-        is HealthData.BasalMetabolicRate -> DataSummary("Basal metabolic rate", "${kcalPerDay.roundToInt()} kcal", "Daily resting burn estimate", time)
-        is HealthData.HeartRate -> {
-            val average = samples.map { it.bpm }.average().takeIf { !it.isNaN() }?.roundToInt()
-            DataSummary(
-                "Heart rate",
-                average?.let { "$it bpm" } ?: "${samples.size} samples",
-                "${samples.size} samples recorded",
-                time
+private enum class SamsungToolbarIcon {
+    Back,
+    Share,
+    Chart,
+    More
+}
+
+@Composable
+private fun HealthHomeBottomBar(
+    selectedTab: HealthHomeTab,
+    onTabSelected: (HealthHomeTab) -> Unit
+) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        HealthHomeTab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = selectedTab == tab,
+                onClick = { onTabSelected(tab) },
+                icon = { TabGlyph(tab = tab, selected = selectedTab == tab) },
+                label = { Text(tab.labelText()) }
             )
         }
-        is HealthData.HeartRateVariability -> DataSummary("Heart rate variability", "${formatNumber(ms)} ms", "RMSSD", time)
-        is HealthData.BloodPressure -> DataSummary(
-            "Blood pressure",
-            "${systolicMmhg.roundToInt()}/${diastolicMmhg.roundToInt()}",
-            bodyPosition,
-            time
-        )
-        is HealthData.BloodGlucose -> DataSummary("Blood glucose", "${formatNumber(mgdl)} mg/dL", relationToMeal, time)
-        is HealthData.OxygenSaturation -> DataSummary("Oxygen saturation", "${formatNumber(percentage)}%", "Blood oxygen", time)
-        is HealthData.RespiratoryRate -> DataSummary("Respiratory rate", "${formatNumber(rpm)} rpm", "Breaths per minute", time)
-        is HealthData.Vo2Max -> DataSummary("VO2 max", "${formatNumber(mlPerKgPerMin)}", "ml/kg/min", time)
-        is HealthData.SleepSession -> DataSummary(
-            "Sleep",
-            "$durationMinutes min",
-            if (stages.isEmpty()) "No stages recorded" else "${stages.size} sleep stages",
-            time
-        )
-        is HealthData.Water -> DataSummary("Water", "${formatNumber(liters)} L", "Hydration logged", time)
-        is HealthData.Nutrition -> DataSummary(
-            "Nutrition",
-            calories?.let { "${it.roundToInt()} kcal" } ?: "Logged",
-            listOfNotNull(
-                mealType.takeIf { it.isNotBlank() },
-                proteinGrams?.let { "Protein ${formatNumber(it)} g" },
-                fatGrams?.let { "Fat ${formatNumber(it)} g" },
-                carbsGrams?.let { "Carbs ${formatNumber(it)} g" }
-            ).joinToString(" / "),
-            time
-        )
-        is HealthData.Menstruation -> DataSummary("Menstruation", flow, "Flow recorded", time)
-        is HealthData.OvulationTest -> DataSummary("Ovulation test", result, "Test result", time)
-        is HealthData.CervicalMucus -> DataSummary("Cervical mucus", quality, sensation, time)
-        is HealthData.SexualActivity -> DataSummary("Sexual activity", "Logged", "Protection: $protectionUsed", time)
-        is HealthData.IntermenstrualBleeding -> DataSummary("Intermenstrual bleeding", "Logged", "Bleeding recorded", time)
     }
 }
 
-private fun HealthData.formattedTime(): String {
-    val instant = time ?: startTime ?: endTime
-    return instant?.toLocalDateTime(TimeZone.currentSystemDefault())?.format(displayFormat) ?: "Time unavailable"
+@Composable
+private fun TabGlyph(tab: HealthHomeTab, selected: Boolean) {
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val size = UnifyHealthTheme.dimens.bottomBarIcon
+    Canvas(modifier = Modifier.size(size)) {
+        when (tab) {
+            HealthHomeTab.Today -> {
+                drawCircle(color = color, radius = this.size.minDimension * 0.34f, center = center)
+                drawCircle(color = Color.White, radius = this.size.minDimension * 0.18f, center = center)
+            }
+            HealthHomeTab.Fitness -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(this.size.width * 0.12f, this.size.height * 0.42f),
+                    size = Size(this.size.width * 0.76f, this.size.height * 0.16f),
+                    cornerRadius = CornerRadius(20f, 20f)
+                )
+                drawCircle(color = color, radius = this.size.minDimension * 0.16f, center = Offset(this.size.width * 0.18f, this.size.height * 0.5f))
+                drawCircle(color = color, radius = this.size.minDimension * 0.16f, center = Offset(this.size.width * 0.82f, this.size.height * 0.5f))
+            }
+            HealthHomeTab.Sleep -> {
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(this.size.width * 0.18f, this.size.height * 0.25f),
+                    size = Size(this.size.width * 0.64f, this.size.height * 0.5f),
+                    cornerRadius = CornerRadius(16f, 16f)
+                )
+            }
+            HealthHomeTab.Dashboard -> {
+                val cell = this.size.minDimension * 0.28f
+                listOf(
+                    Offset(this.size.width * 0.16f, this.size.height * 0.16f),
+                    Offset(this.size.width * 0.56f, this.size.height * 0.16f),
+                    Offset(this.size.width * 0.16f, this.size.height * 0.56f),
+                    Offset(this.size.width * 0.56f, this.size.height * 0.56f)
+                ).forEach {
+                    drawRoundRect(color = color, topLeft = it, size = Size(cell, cell), cornerRadius = CornerRadius(8f, 8f))
+                }
+            }
+        }
+    }
 }
 
-private fun formatNumber(value: Double): String =
-    if (value % 1.0 == 0.0) value.roundToInt().toString() else (value * 10).roundToInt().let {
-        "${it / 10}.${it % 10}"
+@Composable
+private fun MainHealthScreen(
+    paddingValues: androidx.compose.foundation.layout.PaddingValues,
+    selectedTab: HealthHomeTab,
+    isConnected: Boolean,
+    isServiceAvailable: Boolean,
+    isSyncing: Boolean,
+    statusMessage: String,
+    selectedRange: DashboardRange,
+    metrics: Map<HealthDataType, DashboardMetricState>,
+    derivedDashboard: DashboardDerivedState,
+    onRangeSelected: (DashboardRange) -> Unit,
+    onConnect: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpenMetric: (HealthDataType) -> Unit,
+    onOpenSamsungSleep: () -> Unit,
+    onBrowseAll: () -> Unit
+) {
+    when (selectedTab) {
+        HealthHomeTab.Today -> GoogleTodayScreen(
+            paddingValues = paddingValues,
+            isConnected = isConnected,
+            isServiceAvailable = isServiceAvailable,
+            isSyncing = isSyncing,
+            statusMessage = statusMessage,
+            selectedRange = selectedRange,
+            metrics = metrics,
+            stepsInsight = derivedDashboard.metricInsights[HealthDataType.STEPS] ?: emptyMetricInsight(HealthDataType.STEPS),
+            sleepInsight = derivedDashboard.metricInsights[HealthDataType.SLEEP] ?: emptyMetricInsight(HealthDataType.SLEEP),
+            sleepDetails = derivedDashboard.sleepDetails,
+            heartInsight = derivedDashboard.metricInsights[HealthDataType.HEART_RATE] ?: emptyMetricInsight(HealthDataType.HEART_RATE),
+            oxygenInsight = derivedDashboard.metricInsights[HealthDataType.OXYGEN_SATURATION] ?: emptyMetricInsight(HealthDataType.OXYGEN_SATURATION),
+            onRangeSelected = onRangeSelected,
+            onConnect = onConnect,
+            onRefresh = onRefresh,
+            onOpenMetric = onOpenMetric
+        )
+        HealthHomeTab.Fitness -> GoogleFitnessScreen(
+            paddingValues = paddingValues,
+            selectedRange = selectedRange,
+            metrics = metrics,
+            derivedDashboard = derivedDashboard,
+            onRangeSelected = onRangeSelected,
+            onOpenMetric = onOpenMetric
+        )
+        HealthHomeTab.Sleep -> GoogleSleepScreen(
+            paddingValues = paddingValues,
+            selectedRange = selectedRange,
+            sleepInsight = derivedDashboard.metricInsights[HealthDataType.SLEEP] ?: emptyMetricInsight(HealthDataType.SLEEP),
+            sleepDetails = derivedDashboard.sleepDetails,
+            sleepCorrelation = derivedDashboard.sleepCorrelation,
+            onRangeSelected = onRangeSelected,
+            onOpenMetric = onOpenMetric
+        )
+        HealthHomeTab.Dashboard -> SamsungDashboardScreen(
+            paddingValues = paddingValues,
+            isConnected = isConnected,
+            isServiceAvailable = isServiceAvailable,
+            isSyncing = isSyncing,
+            statusMessage = statusMessage,
+            selectedRange = selectedRange,
+            metrics = metrics,
+            derivedDashboard = derivedDashboard,
+            onRangeSelected = onRangeSelected,
+            onConnect = onConnect,
+            onRefresh = onRefresh,
+            onOpenMetric = onOpenMetric,
+            onOpenSamsungSleep = onOpenSamsungSleep,
+            onBrowseAll = onBrowseAll
+        )
     }
+}
+
+@Composable
+private fun HealthHomeTab.labelText(): String = when (this) {
+    HealthHomeTab.Today -> stringResource(Res.string.tab_today)
+    HealthHomeTab.Fitness -> stringResource(Res.string.tab_fitness)
+    HealthHomeTab.Sleep -> stringResource(Res.string.tab_sleep)
+    HealthHomeTab.Dashboard -> stringResource(Res.string.tab_dashboard)
+}
+
+@Composable
+private fun HealthHomeTab.titleText(): String = labelText()
+
+@Composable
+private fun HealthHomeTab.subtitleText(): String = when (this) {
+    HealthHomeTab.Today -> stringResource(Res.string.tab_today_subtitle)
+    HealthHomeTab.Fitness -> stringResource(Res.string.tab_fitness_subtitle)
+    HealthHomeTab.Sleep -> stringResource(Res.string.tab_sleep_subtitle)
+    HealthHomeTab.Dashboard -> stringResource(Res.string.tab_dashboard_subtitle)
+}
+
+@Composable
+private fun AppStatusMessage.text(): String = when (this) {
+    AppStatusMessage.CheckingHealthSources -> stringResource(Res.string.status_checking_health_sources)
+    AppStatusMessage.NoCompatibleHealthSource -> stringResource(Res.string.status_no_compatible_health_source)
+    AppStatusMessage.ConnectedReady -> stringResource(Res.string.status_connected_ready)
+    AppStatusMessage.ConnectHealthSources -> stringResource(Res.string.status_connect_health_sources)
+    AppStatusMessage.OpeningPermissionRequest -> stringResource(Res.string.status_opening_permission_request)
+    is AppStatusMessage.Syncing -> stringResource(Res.string.status_syncing, rangeDetail)
+    is AppStatusMessage.Updated -> stringResource(Res.string.status_updated, rangeDetail)
+}

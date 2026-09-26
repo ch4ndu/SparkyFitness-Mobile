@@ -1,4 +1,4 @@
-package com.mobile.unifyhealth
+package com.mobile.unifyhealth.platform
 
 import android.os.Build
 

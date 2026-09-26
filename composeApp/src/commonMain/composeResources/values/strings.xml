@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">Today</string>
+    <string name="tab_fitness">Fitness</string>
+    <string name="tab_sleep">Sleep</string>
+    <string name="tab_dashboard">Dashboard</string>
+    <string name="tab_today_subtitle">Google Health style daily snapshot</string>
+    <string name="tab_fitness_subtitle">Weekly plan and recent effort</string>
+    <string name="tab_sleep_subtitle">Google Health style sleep overview</string>
+    <string name="tab_dashboard_subtitle">Samsung Health style overview</string>
+    <string name="screen_all_health_data">All health data</string>
+    <string name="screen_all_health_data_subtitle">Every supported data type</string>
+    <string name="screen_samsung_sleep">Sleep</string>
+    <string name="screen_samsung_sleep_subtitle">Samsung Health style sleep detail</string>
+    <string name="screen_detail_subtitle">Trends, readings, and details</string>
+    <string name="action_back">Back</string>
+    <string name="action_browse_all">Browse all</string>
+    <string name="status_checking_health_sources">Checking health sources</string>
+    <string name="status_no_compatible_health_source">No compatible health source found</string>
+    <string name="status_connected_ready">Connected and ready to sync</string>
+    <string name="status_connect_health_sources">Connect activity, sleep, vitals, and nutrition</string>
+    <string name="status_opening_permission_request">Opening permission request</string>
+    <string name="status_syncing">Syncing %1$s</string>
+    <string name="status_updated">Updated %1$s</string>
+</resources>
